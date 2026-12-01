@@ -1,23 +1,35 @@
 import './index.css';
-import { carregarMapaDeArmas } from './services/valorantAssets.js';
+import {
+  carregarMapaDeArmas,
+  carregarMapaDeAgentes,
+  carregarMapaDeMapas,
+} from './services/valorantAssets.js';
 import { buscarPartidasDoJogador, USAR_MOCK } from './services/matchProvider.js';
-import { calcularEstatisticasArmas } from './utils/statsCalculator.js';
+import {
+  calcularEstatisticasArmas,
+  calcularEstatisticasAgentes,
+  calcularEstatisticasMapas,
+} from './utils/statsCalculator.js';
 
-const SUGESTOES = ['Aspas#BR1', 'Less#LOUD', 'Sacy#SEN', 'TenZ#005'];
+const SUGESTOES = ['Extasy#Ias', 'Extasy#cwb', 'lazaro#pro1'];
 
-// Estado global simples da aplicação (substitui o useState do React)
 const estado = {
+  paginaAtiva: window.location.hash === '#agentes-mapas' ? 'agentes-mapas' : 'armas',
   mapaArmas: null,
-  riotId: 'Aspas#BR1',
+  mapaAgentes: null,
+  mapaMapas: null,
+  riotId: 'Extasy#ias',
   jogador: null,
   armasStats: [],
+  agentesStats: [],
+  mapasStats: [],
   resumo: null,
   categoriaAtiva: 'Todas',
   ordenacao: 'abates',
   filtroNome: '',
 };
 
-// Referências dos elementos HTML (DOM)
+// Referências do DOM
 const elSearchForm = document.getElementById('search-form');
 const elSearchInput = document.getElementById('search-input');
 const elSearchBtn = document.getElementById('search-btn');
@@ -28,24 +40,35 @@ const elInfoBanner = document.getElementById('info-banner');
 const elErrorBanner = document.getElementById('error-banner');
 const elLoadingState = document.getElementById('loading-state');
 const elDashboard = document.getElementById('dashboard-content');
+const elPlayerBannerSection = document.getElementById('player-banner-section');
 const elSummarySection = document.getElementById('summary-section');
 const elCategoryTabs = document.getElementById('category-tabs');
 const elFilterName = document.getElementById('filter-name');
 const elSortSelect = document.getElementById('sort-select');
 const elTableContainer = document.getElementById('table-container');
+const elAgentsGrid = document.getElementById('agents-grid');
+const elMapsGrid = document.getElementById('maps-grid');
 const elModal = document.getElementById('weapon-modal');
+const elPageArmas = document.getElementById('page-armas');
+const elPageAgentesMapas = document.getElementById('page-agentes-mapas');
+const elNavBtns = document.querySelectorAll('.nav-btn');
 
 function inicializarInterface() {
-  // Atualiza selo de modo (Mock vs API Real)
   elModeBadge.className = `mode-badge ${USAR_MOCK ? 'mock' : 'live'}`;
   elModeBadgeText.textContent = USAR_MOCK ? 'Modo Mock' : 'API Real';
-  if (USAR_MOCK) {
-    elInfoBanner.classList.remove('hidden');
-  }
+  if (USAR_MOCK) elInfoBanner.classList.remove('hidden');
 
   renderizarSugestoes();
+  atualizarNavegacao();
 
-  // Evento de busca
+  elNavBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      estado.paginaAtiva = btn.dataset.page;
+      window.location.hash = estado.paginaAtiva;
+      atualizarNavegacao();
+    });
+  });
+
   elSearchForm.addEventListener('submit', (e) => {
     e.preventDefault();
     const valor = elSearchInput.value.trim();
@@ -55,19 +78,16 @@ function inicializarInterface() {
     carregarJogador(riotIdFormatado);
   });
 
-  // Evento de filtro por nome
   elFilterName.addEventListener('input', (e) => {
     estado.filtroNome = e.target.value;
     renderizarTabela();
   });
 
-  // Evento de ordenação
   elSortSelect.addEventListener('change', (e) => {
     estado.ordenacao = e.target.value;
     renderizarTabela();
   });
 
-  // Fechar modal clicando fora ou pressionando ESC
   elModal.addEventListener('click', (e) => {
     if (e.target === elModal) fecharModal();
   });
@@ -76,9 +96,22 @@ function inicializarInterface() {
   });
 }
 
+function atualizarNavegacao() {
+  elNavBtns.forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.page === estado.paginaAtiva);
+  });
+
+  if (estado.paginaAtiva === 'armas') {
+    elPageArmas.classList.remove('hidden');
+    elPageAgentesMapas.classList.add('hidden');
+  } else {
+    elPageArmas.classList.add('hidden');
+    elPageAgentesMapas.classList.remove('hidden');
+  }
+}
+
 function renderizarSugestoes() {
-  const botoesAntigos = elSuggestionsBar.querySelectorAll('.chip');
-  botoesAntigos.forEach((b) => b.remove());
+  elSuggestionsBar.querySelectorAll('.chip').forEach((b) => b.remove());
 
   SUGESTOES.forEach((id) => {
     const btn = document.createElement('button');
@@ -125,16 +158,23 @@ async function carregarJogador(riotId) {
   try {
     const resultado = await buscarPartidasDoJogador(riotId, estado.mapaArmas);
     const { armas, resumo } = calcularEstatisticasArmas(resultado.partidas, estado.mapaArmas);
+    const agentes = calcularEstatisticasAgentes(resultado.partidas, estado.mapaAgentes);
+    const mapas = calcularEstatisticasMapas(resultado.partidas, estado.mapaMapas);
 
     estado.jogador = resultado.jogador;
     estado.armasStats = armas;
+    estado.agentesStats = agentes;
+    estado.mapasStats = mapas;
     estado.resumo = resumo;
     estado.categoriaAtiva = 'Todas';
 
     elDashboard.classList.remove('hidden');
+    renderizarBannerJogador();
     renderizarResumo();
     renderizarCategorias();
     renderizarTabela();
+    renderizarAgentes();
+    renderizarMapas();
   } catch (err) {
     mostrarErro(err.message || 'Erro ao buscar estatísticas do jogador.');
   } finally {
@@ -142,29 +182,11 @@ async function carregarJogador(riotId) {
   }
 }
 
-function renderizarResumo() {
-  const { resumo, jogador } = estado;
-  if (!resumo || !jogador) return;
+function renderizarBannerJogador() {
+  const { jogador, resumo } = estado;
+  if (!jogador || !resumo) return;
 
-  const favorita = resumo.armaFavorita
-    ? `
-      <div class="featured-weapon">
-        <div>
-          <div class="stat-card-value">${resumo.armaFavorita.nome}</div>
-          <div class="stat-card-sub">
-            ${resumo.armaFavorita.abates} abates • ${resumo.armaFavorita.hsPercent}% HS
-          </div>
-        </div>
-        <img
-          src="${resumo.armaFavorita.icone}"
-          alt="${resumo.armaFavorita.nome}"
-          class="featured-weapon-img"
-        />
-      </div>
-    `
-    : '<div class="stat-card-sub">Sem dados</div>';
-
-  elSummarySection.innerHTML = `
+  elPlayerBannerSection.innerHTML = `
     <div class="player-banner">
       <div>
         <span class="player-region">${jogador.regiao}</span>
@@ -176,7 +198,28 @@ function renderizarResumo() {
         <span>${resumo.totalRounds} rounds</span>
       </div>
     </div>
+  `;
+}
 
+function renderizarResumo() {
+  const { resumo } = estado;
+  if (!resumo) return;
+
+  const favorita = resumo.armaFavorita
+    ? `
+      <div class="featured-weapon">
+        <div>
+          <div class="stat-card-value">${resumo.armaFavorita.nome}</div>
+          <div class="stat-card-sub">
+            ${resumo.armaFavorita.abates} abates • ${resumo.armaFavorita.hsPercent}% HS
+          </div>
+        </div>
+        <img src="${resumo.armaFavorita.icone}" alt="${resumo.armaFavorita.nome}" class="featured-weapon-img" />
+      </div>
+    `
+    : '<div class="stat-card-sub">Sem dados</div>';
+
+  elSummarySection.innerHTML = `
     <div class="summary-grid">
       <div class="stat-card">
         <div class="stat-card-header"><span>Total de Abates</span></div>
@@ -260,9 +303,9 @@ function renderizarTabela() {
         <td>
           <div class="accuracy-bar-wrap">
             <div class="accuracy-bar">
-              <div class="bar-hs" style="width: ${arma.hsPercent}%" title="Cabeça: ${arma.hsPercent}%"></div>
-              <div class="bar-body" style="width: ${arma.bodyPercent}%" title="Corpo: ${arma.bodyPercent}%"></div>
-              <div class="bar-leg" style="width: ${arma.legPercent}%" title="Perna: ${arma.legPercent}%"></div>
+              <div class="bar-hs" style="width: ${arma.hsPercent}%"></div>
+              <div class="bar-body" style="width: ${arma.bodyPercent}%"></div>
+              <div class="bar-leg" style="width: ${arma.legPercent}%"></div>
             </div>
             <div class="accuracy-legend">
               <span class="dot-hs">${arma.hsPercent}%</span>
@@ -298,13 +341,83 @@ function renderizarTabela() {
     </div>
   `;
 
-  // Adiciona evento de clique em cada linha para abrir o modal
   elTableContainer.querySelectorAll('.weapon-row').forEach((row) => {
     row.addEventListener('click', () => {
       const arma = filtradas.find((a) => a.uuid === row.dataset.uuid);
       if (arma) abrirModal(arma);
     });
   });
+}
+
+function renderizarAgentes() {
+  if (!estado.agentesStats.length) {
+    elAgentsGrid.innerHTML = '<div class="empty-state">Nenhum agente encontrado nas partidas.</div>';
+    return;
+  }
+
+  elAgentsGrid.innerHTML = estado.agentesStats
+    .map(
+      (ag) => `
+      <div class="agent-card">
+        <div class="agent-card-top">
+          ${ag.icone ? `<img src="${ag.icone}" alt="${ag.nome}" class="agent-avatar" />` : '<div class="agent-avatar-placeholder">?</div>'}
+          <div>
+            <div class="agent-name">${ag.nome}</div>
+            <span class="category-pill">${ag.funcao}</span>
+          </div>
+          <div class="winrate-badge ${ag.winrate >= 50 ? 'good' : 'low'}">
+            ${ag.winrate}% WR
+          </div>
+        </div>
+
+        <div class="agent-stats-row">
+          <div>
+            <span>Partidas</span>
+            <strong>${ag.partidas} (${ag.vitorias}V - ${ag.derrotas}D)</strong>
+          </div>
+          <div>
+            <span>K/D</span>
+            <strong class="${ag.kd >= 1 ? 'accent-cyan' : ''}">${ag.kd}</strong>
+          </div>
+          <div>
+            <span>Abates / Partida</span>
+            <strong>${ag.abatesPorPartida}</strong>
+          </div>
+        </div>
+      </div>
+    `
+    )
+    .join('');
+}
+
+function renderizarMapas() {
+  if (!estado.mapasStats.length) {
+    elMapsGrid.innerHTML = '<div class="empty-state">Nenhum mapa encontrado nas partidas.</div>';
+    return;
+  }
+
+  elMapsGrid.innerHTML = estado.mapasStats
+    .map(
+      (mp) => `
+      <div class="map-card" style="${mp.banner ? `background-image: linear-gradient(90deg, rgba(11,17,23,0.92) 35%, rgba(11,17,23,0.55) 100%), url('${mp.banner}')` : ''}">
+        <div class="map-card-info">
+          <div class="map-name">${mp.nome}</div>
+          <div class="map-record">${mp.partidas} partidas • ${mp.vitorias}V - ${mp.derrotas}D</div>
+        </div>
+        <div class="map-card-metrics">
+          <div class="map-metric">
+            <span>Winrate</span>
+            <strong class="${mp.winrate >= 50 ? 'accent-cyan' : 'accent-red'}">${mp.winrate}%</strong>
+          </div>
+          <div class="map-metric">
+            <span>K/D</span>
+            <strong>${mp.kd}</strong>
+          </div>
+        </div>
+      </div>
+    `
+    )
+    .join('');
 }
 
 function abrirModal(arma) {
@@ -387,12 +500,19 @@ function fecharModal() {
   elModal.innerHTML = '';
 }
 
-// Ponto de entrada: carrega armas da valorant-api.com e depois busca o primeiro jogador
 async function iniciar() {
   inicializarInterface();
   definirCarregando(true);
   try {
-    estado.mapaArmas = await carregarMapaDeArmas();
+    const [armas, agentes, mapas] = await Promise.all([
+      carregarMapaDeArmas(),
+      carregarMapaDeAgentes(),
+      carregarMapaDeMapas(),
+    ]);
+    estado.mapaArmas = armas;
+    estado.mapaAgentes = agentes;
+    estado.mapaMapas = mapas;
+
     await carregarJogador(estado.riotId);
   } catch (err) {
     mostrarErro(err.message || 'Erro ao carregar dados da valorant-api.com');

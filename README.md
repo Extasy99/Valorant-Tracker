@@ -1,20 +1,15 @@
-# VALTRACK — Rastreador de Estatísticas de Armas no Valorant
+# VALTRACK — Estatísticas de Armas, Agentes e Mapas no Valorant
 
-Projeto feito em **HTML + CSS + JavaScript puro** com **Vite** (sem React e sem backend), consumindo os dados reais das armas na [`valorant-api.com`](https://valorant-api.com/) e as últimas partidas competitivas na API da [`HenrikDev`](https://api.henrikdev.xyz/).
+Projeto desenvolvido em **HTML + CSS + JavaScript puro** com **Vite** (sem React e sem backend), integrado às APIs:
+- [`valorant-api.com`](https://valorant-api.com/) (armas, agentes e mapas em pt-BR)
+- [`HenrikDev`](https://api.henrikdev.xyz/) (últimas 10 partidas competitivas reais)
+
+## Páginas integradas
+1. **Armas:** resumo geral, tabela por arma, HS%, dano/round e modal com ficha técnica.
+2. **Agentes & Mapas:** taxa de vitória (Winrate %), K/D e partidas jogadas por agente e por mapa.
 
 ## Como rodar localmente
-
-1. Instale as dependências (apenas o Vite):
-   ```bash
-   npm install
-   ```
-2. Crie um arquivo `.env` na raiz baseado no `.env.example`:
-   ```env
-   VITE_USE_MOCK=false
-   VITE_HENRIK_API_KEY=sua_chave_aqui
-   VITE_HENRIK_REGION=br
-   ```
-3. Inicie o servidor:
-   ```bash
-   npm run dev
-   ```
+```bash
+npm install
+npm run dev
+```

@@ -1,6 +1,5 @@
 /**
- * Motor de cálculo de estatísticas de armas.
- * Independente da origem dos dados (Mock ou API HenrikDev).
+ * Motor de cálculo de estatísticas: Armas, Agentes e Mapas.
  */
 
 export function calcularEstatisticasArmas(partidas, mapaArmas) {
@@ -87,4 +86,82 @@ export function calcularEstatisticasArmas(partidas, mapaArmas) {
   };
 
   return { armas: listaArmas, resumo };
+}
+
+export function calcularEstatisticasAgentes(partidas, mapaAgentes) {
+  const acumulado = {};
+
+  for (const partida of partidas) {
+    const nome = partida.agente || 'Desconhecido';
+    const chave = nome.toLowerCase();
+
+    if (!acumulado[chave]) {
+      const info = mapaAgentes[chave] || {};
+      acumulado[chave] = {
+        nome: info.nome || nome,
+        icone: info.icone || '',
+        funcao: info.funcao || 'Agente',
+        partidas: 0,
+        vitorias: 0,
+        derrotas: 0,
+        abates: 0,
+        mortes: 0,
+        assistencias: 0,
+      };
+    }
+
+    const item = acumulado[chave];
+    item.partidas += 1;
+    if (partida.vitoria) item.vitorias += 1;
+    else item.derrotas += 1;
+    item.abates += partida.abatesPartida || 0;
+    item.mortes += partida.mortesPartida || 0;
+    item.assistencias += partida.assistenciasPartida || 0;
+  }
+
+  return Object.values(acumulado)
+    .map((a) => ({
+      ...a,
+      winrate: a.partidas > 0 ? Math.round((a.vitorias / a.partidas) * 100) : 0,
+      kd: a.mortes > 0 ? Number((a.abates / a.mortes).toFixed(2)) : a.abates,
+      abatesPorPartida: a.partidas > 0 ? Number((a.abates / a.partidas).toFixed(1)) : 0,
+    }))
+    .sort((a, b) => b.partidas - a.partidas || b.winrate - a.winrate);
+}
+
+export function calcularEstatisticasMapas(partidas, mapaMapas) {
+  const acumulado = {};
+
+  for (const partida of partidas) {
+    const nome = partida.mapa || 'Desconhecido';
+    const chave = nome.toLowerCase();
+
+    if (!acumulado[chave]) {
+      const info = mapaMapas[chave] || {};
+      acumulado[chave] = {
+        nome: info.nome || nome,
+        banner: info.banner || info.splash || '',
+        partidas: 0,
+        vitorias: 0,
+        derrotas: 0,
+        abates: 0,
+        mortes: 0,
+      };
+    }
+
+    const item = acumulado[chave];
+    item.partidas += 1;
+    if (partida.vitoria) item.vitorias += 1;
+    else item.derrotas += 1;
+    item.abates += partida.abatesPartida || 0;
+    item.mortes += partida.mortesPartida || 0;
+  }
+
+  return Object.values(acumulado)
+    .map((m) => ({
+      ...m,
+      winrate: m.partidas > 0 ? Math.round((m.vitorias / m.partidas) * 100) : 0,
+      kd: m.mortes > 0 ? Number((m.abates / m.mortes).toFixed(2)) : m.abates,
+    }))
+    .sort((a, b) => b.partidas - a.partidas || b.winrate - a.winrate);
 }

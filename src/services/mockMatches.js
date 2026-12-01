@@ -1,8 +1,3 @@
-/**
- * Gerador determinístico de partidas simuladas (Mock).
- * Usa os UUIDs REAIS retornados pela valorant-api.com.
- */
-
 const PERFIL_ARMAS = [
   { nome: 'Vandal', peso: 28, hsBase: 0.34, danoMedio: 158 },
   { nome: 'Phantom', peso: 20, hsBase: 0.28, danoMedio: 146 },
@@ -13,18 +8,11 @@ const PERFIL_ARMAS = [
   { nome: 'Spectre', peso: 6, hsBase: 0.21, danoMedio: 122 },
   { nome: 'Guardian', peso: 4, hsBase: 0.48, danoMedio: 150 },
   { nome: 'Marshal', peso: 3, hsBase: 0.41, danoMedio: 130 },
-  { nome: 'Outlaw', peso: 3, hsBase: 0.22, danoMedio: 148 },
   { nome: 'Bulldog', peso: 3, hsBase: 0.27, danoMedio: 132 },
-  { nome: 'Judge', peso: 2, hsBase: 0.11, danoMedio: 138 },
-  { nome: 'Odin', peso: 2, hsBase: 0.17, danoMedio: 144 },
-  { nome: 'Stinger', peso: 2, hsBase: 0.19, danoMedio: 112 },
-  { nome: 'Frenzy', peso: 2, hsBase: 0.22, danoMedio: 96 },
-  { nome: 'Shorty', peso: 1, hsBase: 0.12, danoMedio: 105 },
-  { nome: 'Bucky', peso: 1, hsBase: 0.14, danoMedio: 118 },
-  { nome: 'Ares', peso: 1, hsBase: 0.18, danoMedio: 125 },
 ];
 
 const MAPAS = ['Ascent', 'Haven', 'Bind', 'Split', 'Lotus', 'Sunset', 'Abyss', 'Pearl'];
+const AGENTES = ['Jett', 'Reyna', 'Omen', 'Sova', 'Cypher', 'Raze', 'Clove', 'Killjoy'];
 
 function hashString(str) {
   let hash = 2166136261;
@@ -62,20 +50,18 @@ export async function buscarPartidasMock(riotId, mapaArmas) {
   }
 
   const armasDisponiveis = PERFIL_ARMAS
-    .map((p) => ({
-      ...p,
-      uuid: porNome[p.nome.toLowerCase()],
-    }))
+    .map((p) => ({ ...p, uuid: porNome[p.nome.toLowerCase()] }))
     .filter((p) => Boolean(p.uuid));
 
   const rand = criarGeradorAleatorio(hashString(riotId.toLowerCase().trim()));
-  const totalPartidas = 20;
+  const totalPartidas = 10;
   const partidas = [];
   const bonusPrecisao = (rand() - 0.45) * 0.1;
 
   for (let m = 0; m < totalPartidas; m++) {
     const totalRounds = 18 + Math.floor(rand() * 8);
     const rounds = [];
+    let killsPartida = 0;
 
     for (let r = 0; r < totalRounds; r++) {
       const escolhida = sortearArma(armasDisponiveis, rand);
@@ -86,6 +72,8 @@ export async function buscarPartidasMock(riotId, mapaArmas) {
       else if (rollKills > 0.86) qtdAbates = 3;
       else if (rollKills > 0.65) qtdAbates = 2;
       else if (rollKills > 0.32) qtdAbates = 1;
+
+      killsPartida += qtdAbates;
 
       const abates = Array.from({ length: qtdAbates }, () => ({
         armaId: escolhida.uuid,
@@ -125,6 +113,11 @@ export async function buscarPartidasMock(riotId, mapaArmas) {
     partidas.push({
       matchId: `mock-${hashString(riotId)}-${m + 1}`,
       mapa: MAPAS[Math.floor(rand() * MAPAS.length)],
+      agente: AGENTES[Math.floor(rand() * AGENTES.length)],
+      vitoria: rand() > 0.45,
+      abatesPartida: killsPartida,
+      mortesPartida: 10 + Math.floor(rand() * 11),
+      assistenciasPartida: 2 + Math.floor(rand() * 9),
       rounds,
     });
   }

@@ -1,11 +1,6 @@
 const HENRIK_API_KEY = import.meta.env.VITE_HENRIK_API_KEY;
 const REGIAO = import.meta.env.VITE_HENRIK_REGION || 'br';
 
-/**
- * Busca partidas reais competitivas diretamente no navegador usando a API da HenrikDev
- * e converte para o formato interno padrão do projeto.
- * @param {string} riotId Ex: "Nome#TAG"
- */
 export async function buscarPartidasRiot(riotId) {
   const [gameName, tagLine] = riotId.split('#');
   if (!gameName || !tagLine) {
@@ -63,8 +58,15 @@ function normalizarPartidaHenrik(partida, gameName, tagLine) {
   const jogadorInfo = (partida.players?.all_players || []).find(
     (p) => p.name?.toLowerCase() === alvoNome && p.tag?.toLowerCase() === alvoTag
   );
+
   const puuidJogador = jogadorInfo?.puuid;
   const displayAlvo = `${alvoNome}#${alvoTag}`;
+
+  // Descobre se o time do jogador venceu a partida
+  const timeJogador = jogadorInfo?.team?.toLowerCase(); // 'red' ou 'blue'
+  const vitoria = timeJogador
+    ? Boolean(partida.teams?.[timeJogador]?.has_won)
+    : false;
 
   const rounds = (partida.rounds || []).map((round, index) => {
     const playerRound = (round.player_stats || []).find((p) =>
@@ -117,6 +119,11 @@ function normalizarPartidaHenrik(partida, gameName, tagLine) {
   return {
     matchId: partida.metadata?.matchid || 'unknown',
     mapa: partida.metadata?.map || 'Desconhecido',
+    agente: jogadorInfo?.character || 'Desconhecido',
+    vitoria,
+    abatesPartida: jogadorInfo?.stats?.kills ?? 0,
+    mortesPartida: jogadorInfo?.stats?.deaths ?? 0,
+    assistenciasPartida: jogadorInfo?.stats?.assists ?? 0,
     rounds,
   };
 }
