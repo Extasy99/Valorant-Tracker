@@ -11,15 +11,20 @@ import {
   calcularEstatisticasMapas,
 } from './utils/statsCalculator.js';
 
+const PAGINAS = ['inicio', 'estatisticas', 'armas', 'agentes-mapas'];
+
 const SUGESTOES = ['Extasy#Ias', 'Extasy#cwb', 'lazaro#pro1'];
 
 const estado = {
-  paginaAtiva: window.location.hash === '#agentes-mapas' ? 'agentes-mapas' : 'armas',
+  paginaAtiva: PAGINAS.includes(window.location.hash.slice(1))
+  ? window.location.hash.slice(1)
+  : 'inicio',
   mapaArmas: null,
   mapaAgentes: null,
   mapaMapas: null,
   riotId: 'Extasy#ias',
   jogador: null,
+  partidas: [],
   armasStats: [],
   agentesStats: [],
   mapasStats: [],
@@ -27,6 +32,7 @@ const estado = {
   categoriaAtiva: 'Todas',
   ordenacao: 'abates',
   filtroNome: '',
+  
 };
 
 // Referências do DOM
@@ -101,13 +107,11 @@ function atualizarNavegacao() {
     btn.classList.toggle('active', btn.dataset.page === estado.paginaAtiva);
   });
 
-  if (estado.paginaAtiva === 'armas') {
-    elPageArmas.classList.remove('hidden');
-    elPageAgentesMapas.classList.add('hidden');
-  } else {
-    elPageArmas.classList.add('hidden');
-    elPageAgentesMapas.classList.remove('hidden');
-  }
+  // mostra só a página ativa e esconde as outras
+  PAGINAS.forEach((nome) => {
+    const pagina = document.getElementById('page-' + nome);
+    pagina.classList.toggle('hidden', nome !== estado.paginaAtiva);
+  });
 }
 
 function renderizarSugestoes() {
@@ -162,6 +166,7 @@ async function carregarJogador(riotId) {
     const mapas = calcularEstatisticasMapas(resultado.partidas, estado.mapaMapas);
 
     estado.jogador = resultado.jogador;
+    estado.partidas = resultado.partidas;
     estado.armasStats = armas;
     estado.agentesStats = agentes;
     estado.mapasStats = mapas;
@@ -519,5 +524,7 @@ async function iniciar() {
     definirCarregando(false);
   }
 }
+
+
 
 iniciar();

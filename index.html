@@ -44,7 +44,13 @@
 
         <div class="container header-subrow">
           <nav class="page-nav" aria-label="Navegação principal">
-            <button type="button" class="nav-btn active" data-page="armas">
+            <button type="button" class="nav-btn active" data-page="inicio">
+              🏠 Início
+            </button>
+            <button type="button" class="nav-btn" data-page="estatisticas">
+              📊 Estatísticas
+            </button>
+            <button type="button" class="nav-btn" data-page="armas">
               🔫 Armas
             </button>
             <button type="button" class="nav-btn" data-page="agentes-mapas">
@@ -72,9 +78,20 @@
           <p>Carregando dados do Valorant e calculando estatísticas...</p>
         </div>
 
+        <div id="page-inicio" class="page-view">
+          <h1>VALTRACK</h1>
+          <p>Digite um Riot ID na barra de busca acima para ver as estatísticas.</p>
+        </div>
+
         <div id="dashboard-content" class="hidden">
           <!-- Banner do jogador compartilhado entre as duas páginas -->
           <section id="player-banner-section"></section>
+
+          <!-- PÁGINA: ESTATÍSTICAS GERAIS -->
+          <div id="page-estatisticas" class="page-view hidden">
+            <section id="stats-resumo"></section>
+            <section id="stats-partidas"></section>
+          </div>
 
           <!-- PÁGINA 1: ARMAS -->
           <div id="page-armas" class="page-view">
