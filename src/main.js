@@ -10,6 +10,8 @@ import {
   calcularEstatisticasAgentes,
   calcularEstatisticasMapas,
 } from './utils/statsCalculator.js';
+import { calcularResumoGeral } from './utils/resumoGeral.js';
+
 
 const PAGINAS = ['inicio', 'estatisticas', 'armas', 'agentes-mapas'];
 
@@ -46,6 +48,8 @@ const elInfoBanner = document.getElementById('info-banner');
 const elErrorBanner = document.getElementById('error-banner');
 const elLoadingState = document.getElementById('loading-state');
 const elDashboard = document.getElementById('dashboard-content');
+const elStatsResumo = document.getElementById('stats-resumo');
+const elStatsPartidas = document.getElementById('stats-partidas');
 const elPlayerBannerSection = document.getElementById('player-banner-section');
 const elSummarySection = document.getElementById('summary-section');
 const elCategoryTabs = document.getElementById('category-tabs');
@@ -70,6 +74,22 @@ function inicializarInterface() {
   elNavBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
       estado.paginaAtiva = btn.dataset.page;
+      window.location.hash = estado.paginaAtiva;
+      atualizarNavegacao();
+    });
+  });
+
+    // cards da página Início: levam para a aba indicada em data-ir
+  document.querySelectorAll('[data-ir]').forEach((card) => {
+    card.addEventListener('click', () => {
+      // sem busca feita, não há dados para mostrar
+      if (!estado.resumo) {
+        mostrarErro('Busque um jogador primeiro para ver essa página.');
+        elSearchInput.focus();
+        return;
+      }
+
+      estado.paginaAtiva = card.dataset.ir;
       window.location.hash = estado.paginaAtiva;
       atualizarNavegacao();
     });
@@ -183,6 +203,7 @@ async function carregarJogador(riotId) {
     renderizarTabela();
     renderizarAgentes();
     renderizarMapas();
+    renderizarEstatisticas();
      // depois de buscar, vai direto para a aba de Estatísticas
     estado.paginaAtiva = 'estatisticas';
     window.location.hash = 'estatisticas';
@@ -256,6 +277,76 @@ function renderizarResumo() {
         ${favorita}
       </div>
     </div>
+  `;
+}
+
+function renderizarEstatisticas() {
+  const r = calcularResumoGeral(estado.partidas);
+
+  elStatsResumo.innerHTML = `
+    <div class="summary-grid">
+      <div class="stat-card">
+        <div class="stat-card-header"><span>Taxa de Vitória</span></div>
+        <div class="stat-card-value accent-cyan">${r.taxaVitoria.toFixed(0)}%</div>
+        <div class="stat-card-sub">${r.vitorias}V - ${r.derrotas}D em ${r.total} partidas</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-card-header"><span>K/D</span></div>
+        <div class="stat-card-value">${r.kd.toFixed(2)}</div>
+        <div class="stat-card-sub">${r.abates} abates • ${r.mortes} mortes • ${r.assistencias} assist.</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-card-header"><span>Headshot</span></div>
+        <div class="stat-card-value accent-cyan">${r.hsPercentual.toFixed(1)}%</div>
+        <div class="stat-card-sub">Tiros na cabeça</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-card-header"><span>Dano / Round</span></div>
+        <div class="stat-card-value accent-gold">${r.danoPorRound.toFixed(0)}</div>
+        <div class="stat-card-sub">Média das últimas partidas</div>
+      </div>
+    </div>
+  `;
+
+    const cards = estado.partidas
+    .map((p) => {
+      // acha o mapa pelo nome (em minúsculo, igual o seu amigo fez)
+      const info = estado.mapaMapas[p.mapa.toLowerCase()];
+
+      // se achou a imagem, põe de fundo com um degradê escuro por cima
+      const fundo = info?.banner
+        ? `background-image: linear-gradient(90deg, rgba(11,17,23,0.92) 35%, rgba(11,17,23,0.55) 100%), url('${info.banner}')`
+        : '';
+
+      return `
+        <div class="map-card" style="${fundo}">
+          <div class="map-card-info">
+            <div class="map-name">${p.mapa}</div>
+            <div class="map-record">${p.agente}</div>
+          </div>
+          <div class="map-card-metrics">
+            <div class="map-metric">
+              <span>Resultado</span>
+              <strong class="${p.vitoria ? 'accent-cyan' : 'accent-red'}">
+                ${p.vitoria ? 'Vitória' : 'Derrota'}
+              </strong>
+            </div>
+            <div class="map-metric">
+              <span>K / D / A</span>
+              <strong>${p.abatesPartida} / ${p.mortesPartida} / ${p.assistenciasPartida}</strong>
+            </div>
+          </div>
+        </div>
+      `;
+    })
+    .join('');
+
+  elStatsPartidas.innerHTML = `
+    <h2>Últimas partidas</h2>
+    <div class="maps-grid">${cards}</div>
   `;
 }
 
