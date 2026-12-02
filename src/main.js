@@ -112,6 +112,9 @@ function atualizarNavegacao() {
     const pagina = document.getElementById('page-' + nome);
     pagina.classList.toggle('hidden', nome !== estado.paginaAtiva);
   });
+    // o painel de dados só aparece fora do Início e depois de uma busca
+  const semDados = !estado.resumo;
+  elDashboard.classList.toggle('hidden', estado.paginaAtiva === 'inicio' || semDados);
 }
 
 function renderizarSugestoes() {
@@ -180,6 +183,10 @@ async function carregarJogador(riotId) {
     renderizarTabela();
     renderizarAgentes();
     renderizarMapas();
+     // depois de buscar, vai direto para a aba de Estatísticas
+    estado.paginaAtiva = 'estatisticas';
+    window.location.hash = 'estatisticas';
+    atualizarNavegacao();
   } catch (err) {
     mostrarErro(err.message || 'Erro ao buscar estatísticas do jogador.');
   } finally {
@@ -518,7 +525,7 @@ async function iniciar() {
     estado.mapaAgentes = agentes;
     estado.mapaMapas = mapas;
 
-    await carregarJogador(estado.riotId);
+    definirCarregando(false);
   } catch (err) {
     mostrarErro(err.message || 'Erro ao carregar dados da valorant-api.com');
     definirCarregando(false);
