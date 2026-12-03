@@ -7,6 +7,7 @@ Projeto desenvolvido em **HTML + CSS + JavaScript puro** com **Vite** (sem React
 ## Páginas integradas
 1. **Armas:** resumo geral, tabela por arma, HS%, dano/round e modal com ficha técnica.
 2. **Agentes & Mapas:** taxa de vitória (Winrate %), K/D e partidas jogadas por agente e por mapa.
+3. **Estatisticas:** Rusumo total da campanha do jogaador.
 
 ## Como rodar localmente
 ```bash
