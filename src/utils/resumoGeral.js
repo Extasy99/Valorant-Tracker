@@ -42,5 +42,6 @@ export function calcularResumoGeral(partidas) {
     abatesPorPartida: total ? abates / total : 0,
     assistenciasPorPartida: total ? assistencias / total: 0,
     melhorPartida,
+    mortesPartida: total ? mortes / total:0,
   };
 }

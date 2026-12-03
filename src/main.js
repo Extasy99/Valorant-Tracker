@@ -317,6 +317,11 @@ function renderizarEstatisticas() {
         <div class="stat-card-sub">Melhor partida: ${r.melhorPartida} abates</div>
       </div>
 
+        <div class="stat-card">
+        <div class="stat-card-header"><span>Mortes / Partidas </span></div>
+        <div class="stat-card-value accent-cyan">${r.mortesPartida.toFixed(1)}</div>
+      </div>
+
       <div class="stat-card">
         <div class="stat-card-header"><span>Assistências / Partida</span></div>
         <div class="stat-card-value">${r.assistenciasPorPartida.toFixed(1)}</div>
