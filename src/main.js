@@ -282,6 +282,9 @@ function renderizarResumo() {
 
 function renderizarEstatisticas() {
   const r = calcularResumoGeral(estado.partidas);
+  const ag = estado.agentesStats[0];
+  const mp = estado.mapasStats[0];
+
 
   elStatsResumo.innerHTML = `
     <div class="summary-grid">
@@ -307,6 +310,29 @@ function renderizarEstatisticas() {
         <div class="stat-card-header"><span>Dano / Round</span></div>
         <div class="stat-card-value accent-gold">${r.danoPorRound.toFixed(0)}</div>
         <div class="stat-card-sub">Média das últimas partidas</div>
+      </div>
+        <div class="stat-card">
+        <div class="stat-card-header"><span>Abates / Partida</span></div>
+        <div class="stat-card-value accent-cyan">${r.abatesPorPartida.toFixed(1)}</div>
+        <div class="stat-card-sub">Melhor partida: ${r.melhorPartida} abates</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-card-header"><span>Assistências / Partida</span></div>
+        <div class="stat-card-value">${r.assistenciasPorPartida.toFixed(1)}</div>
+        <div class="stat-card-sub">${r.assistencias} assistências no total</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-card-header"><span>Agente Mais Jogado</span></div>
+        <div class="stat-card-value accent-gold">${ag ? ag.nome : '-'}</div>
+        <div class="stat-card-sub">${ag ? `${ag.partidas} partidas • ${ag.winrate}% de vitória` : 'Sem dados'}</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-card-header"><span>Mapa Mais Jogado</span></div>
+        <div class="stat-card-value accent-gold">${mp ? mp.nome : '-'}</div>
+        <div class="stat-card-sub">${mp ? `${mp.partidas} partidas • ${mp.winrate}% de vitória` : 'Sem dados'}</div>
       </div>
     </div>
   `;

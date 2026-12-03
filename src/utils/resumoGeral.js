@@ -7,12 +7,16 @@ export function calcularResumoGeral(partidas) {
   let dano = 0;
   let headshots = 0;
   let tirosTotais = 0;
+  let melhorPartida = 0;
 
   partidas.forEach((partida) => {
     if (partida.vitoria) vitorias++;
     abates += partida.abatesPartida;
     mortes += partida.mortesPartida;
     assistencias += partida.assistenciasPartida;
+
+    if (partida.abatesPartida > melhorPartida){
+       melhorPartida = partida.abatesPartida}
 
     partida.rounds.forEach((round) => {
       rounds++;
@@ -35,5 +39,8 @@ export function calcularResumoGeral(partidas) {
     kd: mortes ? abates / mortes : abates,
     danoPorRound: rounds ? dano / rounds : 0,
     hsPercentual: tirosTotais ? (headshots / tirosTotais) * 100 : 0,
+    abatesPorPartida: total ? abates / total : 0,
+    assistenciasPorPartida: total ? assistencias / total: 0,
+    melhorPartida,
   };
 }
